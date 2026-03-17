@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopZone Pro</title>
+
+<style>
+body {margin:0;font-family:Arial;background:#e3e6e6}
+
+/* NAVBAR */
+.navbar {
+  background:#0c274b;color:white;
+  display:flex;align-items:center;
+  padding:10px;gap:10px;
+}
+.logo {font-size:22px;font-weight:bold}
+
+.search-bar {flex:1;display:flex}
+.search-bar input {width:100%;padding:8px;border:none}
+.search-bar select {padding:8px;border:none}
+.cart {margin-left:10px}
+
+/* PRODUCTS */
+.container {padding:20px}
+.products {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:20px;
+}
+.card {
+  background:white;padding:10px;border-radius:5px;
+  transition:.3s;cursor:pointer;
+}
+.card:hover {transform:scale(1.03)}
+.card img {
+  width:100%;height:180px;object-fit:contain
+}
+.price {font-weight:bold}
+.rating {color:orange;font-size:14px}
+button {
+  background:#ffd814;border:none;padding:8px;
+  width:100%;cursor:pointer;margin-top:5px;
+}
+button:hover {background:#f7ca00}
+
+/* MODAL */
+.modal {
+  display:none;position:fixed;
+  top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,.6);
+  justify-content:center;align-items:center;
+}
+.modal-content {
+  background:white;padding:20px;width:320px;
+}
+.close {float:right;cursor:pointer}
+</style>
+</head>
+
+<body>
+
+<div class="navbar">
+  <div class="logo">🛒 ShopZone</div>
+
+  <div class="search-bar">
+    <select id="category">
+  <option value="all">All</option>
+  <option value="electronics">Electronics</option>
+  <option value="women">Women's Fashion</option>
+  <option value="accessories">Accessories</option>
+</select>
+    <input type="text" id="search" placeholder="Search products...">
+  </div>
+
+  <div class="cart">🛒 (<span id="cartCount">0</span>)</div>
+</div>
+
+<div class="container">
+  <div class="products" id="productList"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal()">X</span>
+    <h3 id="modalTitle"></h3>
+    <img id="modalImg" width="100%">
+    <p id="modalDesc"></p>
+  </div>
+</div>
+<script>
+const products = [
+  // ELECTRONICS
+  {id:1,name:"Laptop",category:"electronics",price:800,img:"https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&auto=format&fit=crop",rating:4.5,desc:"High performance laptop"},
+  {id:2,name:"Smartphone",category:"electronics",price:500,img:"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400&auto=format&fit=crop",rating:4.3,desc:"Latest smartphone"},
+  {id:3,name:"Tablet",category:"electronics",price:300,img:"https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=400&auto=format&fit=crop",rating:4.4,desc:"Portable tablet"},
+  {id:4,name:"Camera",category:"electronics",price:600,img:"https://images.unsplash.com/photo-1470940511639-1068d7764233?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8Y2FtZXJhc3xlbnwwfHwwfHx8MA%3D%3D",rating:4.7,desc:"Professional camera"},
+  {id:5,name:"Headphones",category:"electronics",price:120,img:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSmPXfeDt5hJmrEqteqyEK7xxJLaBb9CvmoHg&s",rating:4.6,desc:"Noise cancelling headphones"},
+  {id:6,name:"Smart TV",category:"electronics",price:900,img:"https://images.unsplash.com/photo-1593784991095-a205069470b6?w=400&auto=format&fit=crop",rating:4.5,desc:"4K Smart TV"},
+
+  // WOMEN FASHION 👗
+  {id:7,name:"Women's Dress",category:"women",price:70,img:"https://plus.unsplash.com/premium_photo-1673384389447-5a4364e7c93b?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8ZHJlc3N8ZW58MHx8MHx8fDA%3D",rating:4.6,desc:"Elegant women's dress"},
+  {id:8,name:"Women's Handbag",category:"women",price:120,img:"https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=400&auto=format&fit=crop",rating:4.5,desc:"Stylish handbag"},
+  {id:9,name:"Women's Heels",category:"women",price:95,img:"https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=400&auto=format&fit=crop",rating:4.4,desc:"High heel shoes"},
+  {id:10,name:"Women's Sunglasses",category:"women",price:40,img:"https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=400&auto=format&fit=crop",rating:4.3,desc:"Fashion sunglasses"},
+  {id:11,name:"Women's Jacket",category:"women",price:110,img:"https://images.unsplash.com/photo-1539533113208-f6df8cc8b543?w=400&auto=format&fit=crop",rating:4.5,desc:"Winter jacket"},
+  {id:12,name:"Women's Sneakers",category:"women",price:85,img:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTbPJyO8WBUITGNj0tfah_j01vCfL3EtOstbQ&s",rating:4.4,desc:"Comfort sneakers"},
+
+  // ACCESSORIES
+  {id:13,name:"Watch",category:"accessories",price:150,img:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTdS8qlEMXyCmEdHm2tC11nAlely9Au1Qz9Ng&s",rating:4.4,desc:"Smart watch"},
+  {id:14,name:"Backpack",category:"accessories",price:70,img:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQYHdVviM5eKfEH7FY6fgaBY1L2YX0oV_-IkA&s",rating:4.3,desc:"Travel backpack"},
+  {id:15,name:"Keyboard",category:"accessories",price:50,img:"https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&auto=format&fit=crop",rating:4.5,desc:"Mechanical keyboard"},
+  {id:16,name:"Mouse",category:"accessories",price:30,img:"https://images.unsplash.com/photo-1527814050087-3793815479db?w=400&auto=format&fit=crop",rating:4.1,desc:"Wireless mouse"},
+  {id:17,name:"Wallet",category:"accessories",price:35,img:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRQjU8QUOa74J0VPWt8rCyqamejbQIIWTZAZw&s",rating:4.4,desc:"Leather wallet"},
+  {id:18,name:"Water Bottle",category:"accessories",price:20,img:"https://plus.unsplash.com/premium_photo-1737362946604-5b0d174dab40?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8d2F0ZXIlMjBpbiUyMGJvdHRsZXxlbnwwfHwwfHx8MA%3D%3D",rating:4.3,desc:"Steel bottle"}
+];
+let cart = [];
+
+// DISPLAY
+function displayProducts(list){
+  const container = document.getElementById("productList");
+  container.innerHTML = "";
+
+  list.forEach(p=>{
+    container.innerHTML += `
+      <div class="card" onclick="showDetails(${p.id})">
+        <img src="${p.img}" loading="lazy">
+        <div>${p.name}</div>
+        <div class="rating">⭐ ${p.rating}</div>
+        <div class="price">$${p.price}</div>
+        <button onclick="event.stopPropagation(); addToCart(${p.id})">Add to Cart</button>
+      </div>
+    `;
+  });
+}
+
+// CART
+function addToCart(id){
+  cart.push(id);
+  document.getElementById("cartCount").innerText = cart.length;
+}
+
+// FILTER + SEARCH
+function filterProducts(){
+  const search = document.getElementById("search").value.toLowerCase();
+  const category = document.getElementById("category").value;
+
+  const filtered = products.filter(p=>{
+    return (category==="all" || p.category===category) &&
+           p.name.toLowerCase().includes(search);
+  });
+
+  displayProducts(filtered);
+}
+
+document.getElementById("search").addEventListener("input", filterProducts);
+document.getElementById("category").addEventListener("change", filterProducts);
+
+// MODAL
+function showDetails(id){
+  const p = products.find(x=>x.id===id);
+  modal.style.display="flex";
+  modalTitle.innerText=p.name;
+  modalImg.src=p.img;
+  modalDesc.innerText=p.desc;
+}
+
+function closeModal(){
+  modal.style.display="none";
+}
+
+// INIT
+displayProducts(products);
+</script>
+
+</body>
+</html>
